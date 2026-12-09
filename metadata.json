@@ -1,0 +1,8 @@
+{
+  "name": "The Dispatch",
+  "description": "Live broadsheet news reader and Gemini-powered article summarizer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
