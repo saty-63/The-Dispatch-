@@ -20,6 +20,7 @@ import {
   SummaryDepth,
 } from './types/news';
 import { formatDateline, formatRelativeTime } from './utils/editorialImages';
+import { safeReadJson } from './utils/safeFetchJson';
 
 type NavSection = 'Front Page' | 'Trending' | 'World' | 'Tech & Science' | 'Saved';
 
@@ -107,7 +108,7 @@ export default function App() {
         if (options?.refresh) params.set('refresh', '1');
 
         const res = await fetch(`/api/news?${params.toString()}`);
-        const data = (await res.json()) as NewsApiResponse;
+        const data = await safeReadJson<NewsApiResponse>(res);
         if (!res.ok) {
           throw new Error(data.error || 'Unable to load global trending news.');
         }
@@ -231,7 +232,7 @@ export default function App() {
             force: overrides?.force,
           }),
         });
-        const data = (await res.json()) as { summary?: ArticleSummary; error?: string };
+        const data = await safeReadJson<{ summary?: ArticleSummary; error?: string }>(res);
         if (!res.ok || !data.summary) {
           throw new Error(data.error || 'Could not generate editorial brief.');
         }

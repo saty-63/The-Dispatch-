@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { ArticleSummary, NewsArticle, SummaryDepth } from '../types/news';
 import { formatRelativeTime } from '../utils/editorialImages';
+import { safeReadJson } from '../utils/safeFetchJson';
 import { ArticleImage } from './ArticleImage';
 
 interface BriefReaderProps {
@@ -100,7 +101,7 @@ export function BriefReader({
           question: trimmed,
         }),
       });
-      const data = (await res.json()) as { answer?: string; error?: string };
+      const data = await safeReadJson<{ answer?: string; error?: string }>(res);
       if (!res.ok || !data.answer) {
         throw new Error(data.error || 'Could not answer your question right now.');
       }

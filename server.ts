@@ -684,14 +684,14 @@ function extractGroundingSources(response: unknown): GroundingSource[] {
   return sources;
 }
 
-function parseJsonFromGemini(rawText: string): {
+function parseJsonFromGemini<T = {
   headline: string;
   executiveTakeaway: string;
   keyPoints: string[];
   whyItMatters: string;
   notableFigures: NotableFigure[];
   topics: string[];
-} {
+}>(rawText: string): T {
   const cleaned = rawText
     .replace(/^```json\s*/i, '')
     .replace(/^```\s*/i, '')
@@ -701,7 +701,7 @@ function parseJsonFromGemini(rawText: string): {
   if (!match) {
     throw new Error('Could not parse structured summary JSON');
   }
-  return JSON.parse(match[0]);
+  return JSON.parse(match[0]) as T;
 }
 
 function buildSummaryObject(params: {
@@ -834,7 +834,7 @@ async function generateSummaryForInput(params: {
       })
     );
     modelUsed = used;
-    parsedSummary = JSON.parse((result.text ?? '{}').trim());
+    parsedSummary = parseJsonFromGemini(result.text ?? '{}');
   } else if (rawUrl && !rawUrl.includes('news.google.com/search')) {
     try {
       const urlPrompt = [
@@ -912,7 +912,7 @@ async function generateSummaryForInput(params: {
             })
           );
           modelUsed = used;
-          parsedSummary = JSON.parse((result.text ?? '{}').trim());
+          parsedSummary = parseJsonFromGemini(result.text ?? '{}');
         }
       } else {
         throw new Error('UNREADABLE_URL');
@@ -938,7 +938,7 @@ async function generateSummaryForInput(params: {
       })
     );
     modelUsed = used;
-    parsedSummary = JSON.parse((result.text ?? '{}').trim());
+    parsedSummary = parseJsonFromGemini(result.text ?? '{}');
   }
 
   return buildSummaryObject({
@@ -1040,7 +1040,7 @@ async function runAutomatedDigestForRegion(region: NewsRegion): Promise<void> {
       })
     );
 
-    const parsedBatch = JSON.parse((result.text ?? '{"briefs":[]}').trim()) as {
+    const parsedBatch = parseJsonFromGemini<{
       briefs?: Array<{
         articleId: string;
         headline: string;
@@ -1050,7 +1050,7 @@ async function runAutomatedDigestForRegion(region: NewsRegion): Promise<void> {
         notableFigures: NotableFigure[];
         topics: string[];
       }>;
-    };
+    }>(result.text ?? '{"briefs":[]}');
 
     const byId = new Map((parsedBatch.briefs ?? []).map((b) => [b.articleId, b]));
     for (const item of enriched) {
@@ -1304,6 +1304,16 @@ async function startServer() {
       const formatted = formatGeminiError(err);
       res.status(formatted.status).json({ error: formatted.message });
     }
+  });
+
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  app.use((err: unknown, _req: Request, res: Response, _next: express.NextFunction) => {
+    console.error('Unhandled server error:', err);
+    if (res.headersSent) return;
+    res.status(500).json({ error: 'Unexpected server error. Please try again.' });
   });
 
   if (process.env.NODE_ENV !== 'production') {
